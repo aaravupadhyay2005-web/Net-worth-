@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Net Worth Tracker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root{
+      --bg:#eef1f6;
+      --panel:#ffffff;
+      --panel-soft:#f7f9fd;
+      --panel-dark:#111827;
+      --panel-dark-2:#182234;
+      --text:#18202d;
+      --muted:#667085;
+      --line:#e5e8ef;
+      --accent:#5f77ff;
+      --accent-2:#28c48f;
+      --danger:#e35d5d;
+      --gold:#f0b93d;
+      --shadow:0 18px 42px rgba(20,28,44,.08);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{
+      font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(95,119,255,.12), transparent 28%),
+        radial-gradient(circle at 90% 10%, rgba(40,196,143,.08), transparent 22%),
+        linear-gradient(180deg,#eef1f6 0%, #f4f6fb 100%);
+    }
+
+    .shell{
+      width:min(1460px, calc(100% - 24px));
+      margin:12px auto;
+      display:grid;
+      grid-template-columns:260px 1fr;
+      gap:16px;
+    }
+
+    .sidebar{
+      position:sticky;
+      top:12px;
+      align-self:start;
+      min-height:calc(100vh - 24px);
+      padding:22px 18px;
+      border-radius:18px;
+      color:#f7f9ff;
+      background:linear-gradient(180deg,var(--panel-dark),#0f141d);
+      box-shadow:var(--shadow);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:26px;
+    }
+    .brand-mark{
+      width:36px;height:36px;border-radius:12px;
+      background:linear-gradient(135deg,#ffffff,#c7d0ff 55%, #6f82ff);
+      box-shadow:0 10px 24px rgba(95,119,255,.18);
+    }
+    .brand-name{font-size:24px;font-weight:800;letter-spacing:-.04em}
+    .brand-sub{color:#9da8bf;font-size:13px;margin-top:3px}
+    .nav{display:grid;gap:8px;margin-top:8px}
+    .nav button{
+      border:0;background:transparent;color:#d8deeb;text-align:left;
+      padding:13px 14px;border-radius:14px;font-weight:700;cursor:pointer
+    }
+    .nav button.active,.nav button:hover{background:rgba(255,255,255,.06)}
+    .sidebar-card{
+      margin-top:auto;
+      padding:16px;
+      border-radius:18px;
+      background:linear-gradient(180deg,#141b28,#0c1118);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-card h4{margin:0 0 8px;font-size:18px}
+    .sidebar-card p{margin:0 0 14px;color:#c5cfde;line-height:1.5;font-size:13px}
+    .sidebar-card .btn{width:100%}
+    .sidebar-live{
+      margin-top:16px;
+      padding:16px;
+      border-radius:18px;
+      background:linear-gradient(180deg,#f7f9fc,#eef3ff);
+      color:var(--text);
+      border:1px solid var(--line);
+    }
+    .sidebar-live h4{margin:0 0 8px;font-size:16px;color:var(--text)}
+    .sidebar-live p{margin:0 0 12px;color:var(--muted);line-height:1.5;font-size:13px}
+    .sidebar-live input{
+      width:100%;
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--text);
+      border-radius:14px;
+      padding:11px 12px;
+      font:inherit;
+      outline:none;
+    }
+    .sidebar-live .row{display:flex;gap:8px;margin-top:10px}
+    .sidebar-live .row .btn{flex:1;box-shadow:none}
+
+    .content{
+      background:rgba(255,255,255,.7);
+      border:1px solid rgba(255,255,255,.7);
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      backdrop-filter:blur(10px);
+    }
+
+    .topbar{
+      padding:22px 22px 12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+    }
+    .title{margin:0;font-size:30px;letter-spacing:-.05em}
+    .subtitle{margin:6px 0 0;color:var(--muted);line-height:1.5;max-width:70ch}
+    .top-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .btn{
+      border:1px solid var(--line);
+      background:var(--panel);
+      color:var(--text);
+      padding:11px 15px;
+      border-radius:14px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 1px 0 rgba(255,255,255,.7) inset;
+    }
+    .btn.primary{
+      border:0;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      color:#06111a;
+    }
+
+    .main{padding:0 22px 22px;display:grid;gap:16px}
+    .hero{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    .hero-card,.mini-card,.bucket-card,.detail-card{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .hero-card{
+      position:relative;
+      overflow:hidden;
+      padding:24px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(95,119,255,.18), transparent 32%),
+        linear-gradient(180deg,#121a2a 0%, #0d1320 100%);
+      color:#f6f8ff;
+    }
+    .hero-card::after{
+      content:"";
+      position:absolute;
+      inset:auto -90px -120px auto;
+      width:320px;height:320px;border-radius:50%;
+      background:radial-gradient(circle, rgba(40,196,143,.14), transparent 68%);
+      pointer-events:none;
+    }
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 11px;
+      border-radius:999px;
+      background:rgba(255,255,255,.08);
+      color:#dfe6ff;
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .eyebrow::before{
+      content:"";
+      width:8px;height:8px;border-radius:50%;
+      background:var(--accent-2);
+      box-shadow:0 0 0 6px rgba(40,196,143,.12);
+    }
+    .hero-card h2{
+      margin:14px 0 10px;
+      font-size:clamp(32px,4vw,56px);
+      line-height:.95;
+      letter-spacing:-.05em;
+      max-width:12ch;
+    }
+    .hero-card p{
+      margin:0;
+      max-width:66ch;
+      color:#bcc7df;
+      line-height:1.65;
+    }
+    .hero-actions{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px
+    }
+    .hero-chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .chip{
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.08);
+      color:#eef3ff;
+      font-size:13px;
+      font-weight:700;
+    }
+    .hero-note{
+      margin-top:16px;
+      color:#aeb8cc;
+      font-size:13px;
+      line-height:1.55;
+    }
+    .net-worth-banner{
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:14px;
+      padding:18px;
+      background:linear-gradient(180deg,#ffffff 0%, #f8fbff 100%);
+      border:1px solid var(--line);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      align-items:center;
+    }
+    .net-worth-banner .label{
+      color:var(--muted);
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-weight:800;
+    }
+    .net-worth-banner .value{
+      margin-top:10px;
+      font-size:36px;
+      font-weight:900;
+      letter-spacing:-.05em;
+      color:var(--text);
+    }
+    .net-worth-banner .meta{
+      margin-top:6px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+    .trend-wrap{
+      margin-top:18px;
+      height:90px;
+      background:linear-gradient(180deg,#f7f9ff,#eef2fb);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:8px 10px 0;
+    }
+    .donut-wrap{
+      height:160px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin:4px 0 6px;
+    }
+    .bar-wrap{height:200px;}
+    .sparkline{height:34px;width:100%;margin-top:8px;}
+    .fx-panel{
+      justify-self:end;
+      padding:14px 16px;
+      border-radius:18px;
+      background:linear-gradient(180deg,#f1f4ff,#eaf0ff);
+      border:1px solid #dbe3ff;
+      min-width:220px;
+    }
+    .fx-panel .rate{font-size:26px;font-weight:900;letter-spacing:-.04em;color:#25314c}
+    .fx-panel .meta{margin-top:6px}
+    .rate-source{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      margin-top:9px;
+      padding:7px 9px;
+      border-radius:999px;
+      background:rgba(40,196,143,.1);
+      color:#167a4e;
+      font-size:12px;
+      font-weight:800;
+    }
+    .rate-source::before{
+      content:"";
+      width:7px;
+      height:7px;
+      border-radius:50%;
+      background:var(--accent-2);
+      box-shadow:0 0 0 5px rgba(40,196,143,.12);
+    }
+    .live-row{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .movement-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:#eef9f4;
+      color:#167a4e;
+      font-size:12px;
+      font-weight:900;
+    }
+    .live-spark{
+      width:92px;
+      height:28px;
+      display:flex;
+      align-items:end;
+      gap:4px;
+      padding:4px 0;
+    }
+    .live-spark span{
+      width:7px;
+      border-radius:999px;
+      background:linear-gradient(180deg,#28c48f,#5f77ff);
+      animation:sparkWave 1.8s ease-in-out infinite;
+    }
+    .live-spark span:nth-child(2){animation-delay:.18s}
+    .live-spark span:nth-child(3){animation-delay:.36s}
+    .live-spark span:nth-child(4){animation-delay:.54s}
+    .live-spark span:nth-child(5){animation-delay:.72s}
+    .live-spark span:nth-child(6){animation-delay:.9s}
+    .live-value{transition:color .25s ease, transform .25s ease}
+    .live-value.flash{color:#167a4e;transform:translateY(-1px)}
+    @keyframes sparkWave{
+      0%,100%{height:9px;opacity:.6}
+      50%{height:24px;opacity:1}
+    }
+
+    .hero-side{display:grid;gap:12px}
+    .mini-card{
+      padding:18px;
+      background:linear-gradient(180deg,#ffffff 0%, #f8fbff 100%);
+    }
+    .mini-card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+    .mini-card .value{margin-top:10px;font-size:24px;font-weight:900;letter-spacing:-.03em}
+    .mini-card .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.45}
+    .mini-card .gain{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#eef9f4;color:#167a4e;font-size:12px;font-weight:800}
+    .mini-card .gain.down{background:#fff2f2;color:#b54848}
+
+    .summary-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+    }
+    .summary-card{
+      padding:16px;
+      background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:var(--shadow);
+    }
+    .summary-card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+    .summary-card .value{margin-top:10px;font-size:26px;font-weight:900;letter-spacing:-.03em}
+    .summary-card .meta{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.45}
+    .summary-card .gain{margin-top:10px;font-size:12px;font-weight:800}
+    .summary-card .gain.up{color:var(--accent-2)}
+    .summary-card .gain.down{color:var(--danger)}
+    .summary-card .gain.neutral{color:var(--muted)}
+
+    .section{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .section-head{
+      display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px
+    }
+    .section-head h3{margin:0;font-size:20px;letter-spacing:-.03em}
+    .section-head p{margin:5px 0 0;color:var(--muted);line-height:1.5;font-size:13px}
+    .status{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:9px 12px;border-radius:999px;background:#eef9f4;color:#167a4e;
+      font-size:12px;font-weight:800;white-space:nowrap
+    }
+    .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent-2)}
+    .muted{color:var(--muted)}
+
+    .distribution{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:14px;
+    }
+    .dist-box,.score-box{
+      border-radius:18px;
+      background:linear-gradient(180deg,#ffffff 0%,#f7f9fc 100%);
+      border:1px solid var(--line);
+      padding:16px;
+    }
+    .dist-title,.score-title{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .dist-title h4,.score-title h4{margin:0;font-size:18px}
+    .stack{
+      height:16px;
+      border-radius:999px;
+      overflow:hidden;
+      display:flex;
+      margin:14px 0 18px;
+      background:#e8ecf5;
+    }
+    .seg{height:100%}
+    .seg.kotak{background:#5f77ff}
+    .seg.mf{background:#28c48f}
+    .seg.pf{background:#f0b93d}
+    .legend{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+    }
+    .legend-item{display:flex;gap:10px;align-items:flex-start}
+    .swatch{width:10px;height:10px;border-radius:50%;margin-top:5px}
+    .swatch.kotak{background:#5f77ff}.swatch.mf{background:#28c48f}.swatch.pf{background:#f0b93d}
+    .legend-item strong{display:block;font-size:13px}
+    .legend-item span{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+    .score{
+      display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px
+    }
+    .score-num{font-size:28px;font-weight:900;color:var(--accent-2)}
+    .score-bars{display:grid;gap:8px;margin-top:14px}
+    .score-bar{height:10px;border-radius:999px;background:#e8ecf5;overflow:hidden}
+    .score-fill{height:100%;width:78%;border-radius:inherit;background:linear-gradient(90deg,#2bdc8f,#84f0bb)}
+
+    .bucket-grid{display:grid;gap:16px}
+    .bucket-card{padding:18px}
+    .bucket-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+    .bucket-head h4{margin:0;font-size:18px;letter-spacing:-.02em}
+    .bucket-head p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+    .bucket-total{text-align:right;white-space:nowrap}
+    .bucket-total .value{font-size:22px;font-weight:900}
+    .bucket-total .gain{margin-top:5px;font-size:12px;font-weight:800}
+    .bucket-total .gain.up{color:var(--accent-2)}
+    .bucket-total .gain.down{color:var(--danger)}
+    .bucket-total .gain.neutral{color:var(--muted)}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{
+      padding:12px 10px;
+      border-top:1px solid var(--line);
+      text-align:left;
+      vertical-align:top;
+    }
+    th{
+      color:var(--muted);
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-weight:800;
+    }
+    td:last-child, th:last-child{text-align:right}
+    .row-title{display:block;font-weight:800}
+    .row-sub{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.4}
+    .pill{
+      display:inline-flex;align-items:center;
+      padding:6px 10px;border-radius:999px;
+      background:#eef4ff;color:#4456d7;
+      font-size:12px;font-weight:800
+    }
+    .positive{color:var(--accent-2);font-weight:800}
+    .negative{color:var(--danger);font-weight:800}
+    .neutral{color:var(--muted);font-weight:800}
+
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .contribs td,.contribs th{text-align:center}
+    .contribs td:first-child,.contribs th:first-child{text-align:left}
+
+    .footer-note{
+      padding:0 4px 10px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.6;
+    }
+
+    .bottom-nav{
+      display:none;
+      position:sticky;
+      bottom:0;
+      z-index:20;
+      background:rgba(255,255,255,.94);
+      border-top:1px solid var(--line);
+      backdrop-filter:blur(12px);
+    }
+    .bottom-nav-inner{display:grid;grid-template-columns:repeat(4,1fr)}
+    .bottom-nav button{
+      border:0;background:transparent;padding:12px 6px;
+      color:#7b8396;font-weight:800
+    }
+    .bottom-nav button.active{color:#1653f0}
+
+    @media (max-width:1100px){
+      .shell{grid-template-columns:1fr}
+      .sidebar{position:relative;min-height:auto}
+      .hero,.distribution,.two-col,.summary-grid{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:760px){
+      .shell{width:min(100% - 14px,1460px);margin:8px auto}
+      .sidebar{display:none}
+      .content{border-radius:20px}
+      .topbar,.section-head,.bucket-head{flex-direction:column;align-items:flex-start}
+      .main{padding:0 14px 90px}
+      .topbar{padding:18px 14px 10px}
+      .summary-grid,.hero,.distribution,.two-col{grid-template-columns:1fr}
+      .legend{grid-template-columns:1fr}
+      table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+      .bottom-nav{display:block}
+      .footer-note{padding:0 2px 10px}
+
+      .net-worth-banner{grid-template-columns:1fr;padding:16px}
+      .net-worth-banner .value{font-size:28px}
+      .fx-panel{margin-top:6px}
+      .trend-wrap{height:70px;margin-top:14px}
+      .donut-wrap{height:130px}
+      .bar-wrap{height:160px}
+      .sparkline{height:28px}
+      .live-row{flex-wrap:wrap;gap:8px}
+
+      .summary-card .value{font-size:22px}
+      .hero-card,.hero-side{padding:16px}
+
+      h1,.brand-name{font-size:18px}
+      body{font-size:14px}
+    }
+    @media (max-width:420px){
+      .net-worth-banner .value{font-size:23px}
+      .summary-grid{gap:10px}
+      .summary-card{padding:14px}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <div class="brand-name">Neters</div>
+          <div class="brand-sub">Portfolio snapshot</div>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="active">Dashboard</button>
+        <button>Holdings</button>
+        <button>Insights</button>
+        <button>Settings</button>
+      </div>
+      <div class="sidebar-live">
+        <h4>Live quotes</h4>
+        <p>Optional. Paste a market-data API key if you want USD holdings and Indian equities to re-price every 15 minutes during market hours, while mutual funds refresh once a day.</p>
+        <input id="alphaKeyInput" type="password" placeholder="Alpha Vantage API key" />
+        <div class="row">
+          <button class="btn" id="saveKeyBtn">Save key</button>
+        </div>
+      </div>
+      <div class="sidebar-card">
+        <h4>Refresh</h4>
+        <p>Refreshes live FX and any enabled quotes, then recalculates the INR total at the top.</p>
+        <button class="btn primary" id="sidebarRefresh">Refresh now</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <h1 class="title">Net Worth Tracker</h1>
+          <p class="subtitle">
+            Clean snapshot of your portfolio buckets. INR and USD are kept separate so the math stays honest.
+            PF currently uses the visible contribution total until you share the balance.
+          </p>
+        </div>
+        <div class="top-actions">
+          <button class="btn" id="compactBtn">Compact view</button>
+          <button class="btn primary" id="refreshBtn">Refresh</button>
+          <div class="muted" id="updatedText" style="align-self:center">Last sync: now</div>
+        </div>
+      </div>
+
+      <div class="main">
+        <section class="hero">
+          <div class="hero-card">
+            <div class="eyebrow">Multi-currency portfolio</div>
+            <h2>Your actual holdings, presented cleanly.</h2>
+            <p>
+              This version uses the real numbers you shared: Kotak Securities, mutual funds, US stocks, and PF
+              contributions. No mixed-currency total is invented. Each bucket has its own snapshot.
+            </p>
+            <div class="hero-actions">
+              <button class="btn primary" id="pulseBtn">Pulse refresh</button>
+              <button class="btn" id="toggleBtn">Switch density</button>
+              <span class="muted" id="statusText" style="color:#c6d0e1">Ready to update</span>
+            </div>
+            <div class="hero-chip-row">
+              <span class="chip">Kotak Securities</span>
+              <span class="chip">Mutual Funds</span>
+              <span class="chip">US Stocks</span>
+              <span class="chip">PF</span>
+            </div>
+            <div class="hero-note">
+              The mutual fund and US stock rows are copied from the values visible in your screenshots.
+              PF is still a contribution snapshot, not the full balance.
+            </div>
+          </div>
+
+          <div class="hero-side">
+            <div class="mini-card">
+              <div class="label">INR buckets</div>
+              <div class="value" id="inrTotalText">Rs. 0</div>
+              <div class="sub">Kotak + mutual funds + PF contribution snapshot</div>
+              <div class="gain" id="inrGainText">Ready to calculate</div>
+            </div>
+            <div class="mini-card">
+              <div class="label">USD bucket</div>
+              <div class="value" id="usdTotalText">$0.00</div>
+              <div class="sub">US stocks tracked separately in USD</div>
+              <div class="gain" id="usdGainText">Ready to calculate</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="net-worth-banner">
+          <div>
+            <div class="label">Total net worth in INR</div>
+            <div class="value live-value" id="grandTotalInr">Rs. 0</div>
+            <div class="live-row">
+              <div class="movement-pill" id="liveMoveText">Live estimate loading</div>
+              <div class="live-spark" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="meta">
+              Includes Kotak Securities, mutual funds, PF snapshot, and the USD bucket converted using today’s FX rate.
+            </div>
+            <div class="trend-wrap">
+              <canvas id="trendChart" height="90"></canvas>
+            </div>
+          </div>
+          <div class="fx-panel">
+            <div class="label">USD / INR</div>
+            <div class="rate" id="fxRateText">Loading...</div>
+            <div class="meta" id="fxMetaText">FX rate will auto-refresh daily</div>
+            <div class="rate-source" id="fxSourceText">Connecting</div>
+          </div>
+        </section>
+
+        <section class="summary-grid">
+          <div class="summary-card">
+            <div class="label">Kotak Securities</div>
+            <div class="value" id="kotakSummaryCurrent">Rs. 0</div>
+            <div class="meta" id="kotakSummaryInvested">Invested: Rs. 0</div>
+            <div class="gain up" id="kotakSummaryGain">+Rs. 0</div>
+            <canvas class="sparkline" id="sparkKotak"></canvas>
+          </div>
+          <div class="summary-card">
+            <div class="label">Mutual Funds</div>
+            <div class="value" id="mfSummaryCurrent">Rs. 0</div>
+            <div class="meta" id="mfSummaryInvested">Invested: Rs. 0</div>
+            <div class="gain up" id="mfSummaryGain">+Rs. 0</div>
+            <canvas class="sparkline" id="sparkMf"></canvas>
+          </div>
+          <div class="summary-card">
+            <div class="label">US Stocks</div>
+            <div class="value" id="usSummaryCurrent">$0.00</div>
+            <div class="meta" id="usSummaryInvested">Invested: $0.00</div>
+            <div class="gain up" id="usSummaryGain">+$0.00</div>
+            <canvas class="sparkline" id="sparkUs"></canvas>
+          </div>
+          <div class="summary-card">
+            <div class="label">PF snapshot</div>
+            <div class="value" id="pfSummaryCurrent">Rs. 0</div>
+            <div class="meta">Visible contribution total only</div>
+            <div class="gain neutral">2 months shown</div>
+            <canvas class="sparkline" id="sparkPf"></canvas>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <h3>Inr composition</h3>
+              <p>Only the INR buckets are stacked here so the chart does not mix currencies.</p>
+            </div>
+            <div class="status">Synced manually</div>
+          </div>
+          <div class="distribution">
+            <div class="dist-box">
+              <div class="dist-title">
+                <h4>Bucket mix</h4>
+                <span class="pill">INR only</span>
+              </div>
+              <div class="donut-wrap">
+                <canvas id="donutChart"></canvas>
+              </div>
+              <div class="stack" id="inrStack"></div>
+              <div class="legend">
+                <div class="legend-item">
+                  <span class="swatch kotak"></span>
+                  <div>
+                    <strong>Kotak Securities</strong>
+                    <span id="kotakShareText">0%</span>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <span class="swatch mf"></span>
+                  <div>
+                    <strong>Mutual Funds</strong>
+                    <span id="mfShareText">0%</span>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <span class="swatch pf"></span>
+                  <div>
+                    <strong>PF snapshot</strong>
+                    <span id="pfShareText">0%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="score-box">
+              <div class="score-title">
+                <h4>Bucket performance</h4>
+                <span class="pill">Return %</span>
+              </div>
+              <div class="bar-wrap">
+                <canvas id="perfBarChart"></canvas>
+              </div>
+              <div class="muted" style="line-height:1.6;margin-top:10px">
+                Returns compared side by side. INR and USD buckets calculate return % independently, so this is safe to compare even though currencies differ.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bucket-grid">
+          <div class="bucket-card">
+            <div class="bucket-head">
+              <div>
+                <h4>Kotak Securities</h4>
+                <p>Indian stocks from your Kotak portfolio.</p>
+              </div>
+              <div class="bucket-total">
+                <div class="value" id="kotakCurrentText">Rs. 0</div>
+                <div class="gain up" id="kotakGainText">+Rs. 0</div>
+              </div>
+            </div>
+            <table id="kotakTable"></table>
+          </div>
+
+          <div class="bucket-card">
+            <div class="bucket-head">
+              <div>
+                <h4>Mutual Funds</h4>
+                <p>All ten visible holdings, including the two Edelweiss Europe lines.</p>
+              </div>
+              <div class="bucket-total">
+                <div class="value" id="mfCurrentText">Rs. 0</div>
+                <div class="gain up" id="mfGainText">+Rs. 0</div>
+              </div>
+            </div>
+            <table id="mfTable"></table>
+          </div>
+        </section>
+
+        <section class="bucket-card">
+          <div class="bucket-head">
+            <div>
+              <h4>US Stocks</h4>
+              <p>USD values kept separate from INR so the numbers stay truthful.</p>
+            </div>
+            <div class="bucket-total">
+              <div class="value" id="usCurrentText">$0.00</div>
+              <div class="gain up" id="usGainText">+$0.00</div>
+            </div>
+          </div>
+          <table id="usTable"></table>
+        </section>
+
+        <section class="two-col">
+          <div class="bucket-card">
+            <div class="bucket-head">
+              <div>
+                <h4>PF contributions</h4>
+                <p>Visible contribution rows only, not the full balance yet.</p>
+              </div>
+              <div class="bucket-total">
+                <div class="value" id="pfCurrentText">Rs. 0</div>
+                <div class="gain neutral">Snapshot only</div>
+              </div>
+            </div>
+            <table id="pfTable" class="contribs"></table>
+          </div>
+          <div class="bucket-card">
+            <div class="bucket-head">
+              <div>
+                <h4>What is accurate now</h4>
+                <p>A quick status card so you know exactly what is already locked in.</p>
+              </div>
+            </div>
+            <table>
+              <tr>
+                <th>Bucket</th>
+                <th>State</th>
+              </tr>
+              <tr>
+                <td>Kotak Securities</td>
+                <td><span class="pill">Complete</span></td>
+              </tr>
+              <tr>
+                <td>Mutual Funds</td>
+                <td><span class="pill">Complete</span></td>
+              </tr>
+              <tr>
+                <td>US Stocks</td>
+                <td><span class="pill">Complete</span></td>
+              </tr>
+              <tr>
+                <td>PF</td>
+                <td><span class="pill">Partial snapshot</span></td>
+              </tr>
+            </table>
+          </div>
+        </section>
+
+        <div class="footer-note">
+          The page now keeps the math bucket-by-bucket, avoids mixing currencies, and stays visually calmer.
+          If you share the full PF balance later, I can swap the snapshot into a real balance without changing the layout.
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="active">Dashboard</button>
+      <button>Holdings</button>
+      <button>Insights</button>
+      <button>Settings</button>
+    </div>
+  </nav>
+
+  <script>
+    const formatINR = (value) => {
+      const rounded = Math.round(value * 100) / 100;
+      const useDecimals = Math.abs(rounded - Math.round(rounded)) > 1e-9;
+      return `Rs. ${rounded.toLocaleString("en-IN", {
+        minimumFractionDigits: useDecimals ? 2 : 0,
+        maximumFractionDigits: 2
+      })}`;
+    };
+
+    const formatUSD = (value) => `$${value.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+
+    const formatSignedINR = (value) => `${value >= 0 ? "+" : "-"}${formatINR(Math.abs(value)).replace("Rs. ", "Rs. ")}`;
+    const formatSignedUSD = (value) => `${value >= 0 ? "+" : "-"}${formatUSD(Math.abs(value)).replace("$", "$")}`;
+    const pct = (gain, invested) => invested === 0 ? 0 : (gain / invested) * 100;
+
+    const kotak = [
+      { symbol: "ABCAPITAL", quoteCandidates: ["ABCAPITAL.NSE", "ABCAPITAL.BSE", "ABCAPITAL"], invested: 9325, current: 16455, gain: 7130, returnPct: 76.46, qty: 42, avg: 222.03, ltp: 391.80, todaysPnl: 273 },
+      { symbol: "ASHOKLEY", quoteCandidates: ["ASHOKLEY.NSE", "ASHOKLEY.BSE", "ASHOKLEY"], invested: 17877, current: 32029, gain: 14152, returnPct: 79.17, qty: 202, avg: 88.50, ltp: 158.56, todaysPnl: 242 },
+      { symbol: "GANESHCP", quoteCandidates: ["GANESHCP.NSE", "GANESHCP.BSE", "GANESHCP"], invested: 14812, current: 8917, gain: -5895, returnPct: -39.80, qty: 46, avg: 322.00, ltp: 193.84, todaysPnl: 13 },
+      { symbol: "TRANSRAILL", quoteCandidates: ["TRANSRAILL.NSE", "TRANSRAILL.BSE", "TRANSRAILL"], invested: 34048, current: 22550, gain: -11498, returnPct: -33.77, qty: 44, avg: 773.82, ltp: 512.50, todaysPnl: -246 }
+    ];
+
+    const mutualFunds = [
+      { name: "Kotak Multicap Fund", invested: 849, current: 865.86, gain: 16.86, returnPct: 1.99, dayChange: -2.7, dayPct: -0.31, tag: "Direct" },
+      { name: "Kotak Multi Asset Allocation Fund", invested: 849, current: 844.38, gain: -4.62, returnPct: -0.54, dayChange: -0.2, dayPct: -0.02, tag: "Direct" },
+      { name: "Kotak Gold Fund", invested: 840, current: 785.08, gain: -54.92, returnPct: -6.54, dayChange: 12.1, dayPct: 1.56, tag: "Direct" },
+      { name: "Edelweiss Europe Dynamic Equity Offshore Fund", invested: 700, current: 702.15, gain: 2.15, returnPct: 0.31, dayChange: 0.1, dayPct: 0.02, tag: "Direct" },
+      { name: "ICICI Prudential US Bluechip Equity Fund Growth", invested: 4000, current: 3990, gain: -13.37, returnPct: -0.33, dayChange: 44.5, dayPct: 1.13, tag: "US Equity" },
+      { name: "Motilal Oswal Nasdaq 100 Fund of Fund Growth", invested: 999.96, current: 1670, gain: 668.4, returnPct: 66.84, dayChange: -8.3, dayPct: -0.5, tag: "US Index" },
+      { name: "Edelweiss Greater China Equity Offshore Fund", invested: 999.94, current: 961.22, gain: -38.72, returnPct: -3.87, dayChange: -9.9, dayPct: -1.02, tag: "Offshore" },
+      { name: "Edelweiss Europe Dynamic Equity Offshore Fund Growth", invested: 10350, current: 11780, gain: 1430, returnPct: 13.85, dayChange: 1.4, dayPct: 0.01, tag: "Broker" },
+      { name: "Invesco Global Consumer Trends FOF Growth", invested: 4000, current: 4580, gain: 584.46, returnPct: 14.61, dayChange: -90, dayPct: -1.93, tag: "Global" },
+      { name: "ICICI Prudential NASDAQ 100 Index Fund Growth", invested: 3900, current: 4510, gain: 605.16, returnPct: 15.52, dayChange: 44, dayPct: 0.99, tag: "US Index" }
+    ];
+
+    const usStocks = [
+      { ticker: "VTI", name: "Vanguard Total Stock Market", invested: 416.04, current: 427.03, gain: 10.99, returnPct: 2.64, qty: 1.154298, avg: 360.43, basePrice: 369.95 },
+      { ticker: "VGSTX", name: "Vanguard STAR Funds", invested: 209.50, current: 213.76, gain: 4.26, returnPct: 2.03, qty: 2.499263, avg: 83.82, basePrice: 85.53 },
+      { ticker: "SMH", name: "VanEck Semiconductor", invested: 202.77, current: 251.08, gain: 48.31, returnPct: 23.82, qty: 0.383088, avg: 529.30, basePrice: 655.40 },
+      { ticker: "ICLN", name: "iShares Global Clean Energy", invested: 40.45, current: 41.85, gain: 1.40, returnPct: 3.46, qty: 2.036437, avg: 19.86, basePrice: 20.55 },
+      { ticker: "URNM", name: "Sprott Uranium Miners", invested: 32.18, current: 25.53, gain: -6.65, returnPct: -20.66, qty: 0.486501, avg: 66.15, basePrice: 52.48 },
+      { ticker: "AVGE", name: "Avantis All Equity Market", invested: 30.21, current: 32.82, gain: 2.61, returnPct: 8.65, qty: 0.331240, avg: 91.20, basePrice: 99.09 },
+      { ticker: "RSP", name: "Invesco S&P 500 Equal Weight", invested: 29.76, current: 32.19, gain: 2.43, returnPct: 8.17, qty: 0.151129, avg: 196.92, basePrice: 213.01 },
+      { ticker: "VWO", name: "Vanguard FTSE Emerging Markets", invested: 29.41, current: 30.20, gain: 0.79, returnPct: 2.67, qty: 0.505624, avg: 58.17, basePrice: 59.72 },
+      { ticker: "SCHD", name: "Schwab US Dividend Equity", invested: 29.03, current: 29.39, gain: 0.36, returnPct: 1.25, qty: 0.925203, avg: 31.38, basePrice: 31.77 },
+      { ticker: "VDC", name: "Vanguard Consumer Staples", invested: 25.43, current: 24.94, gain: -0.49, returnPct: -1.92, qty: 0.110192, avg: 230.78, basePrice: 226.35 }
+    ];
+
+    const pf = [
+      { month: "MAY-2026", employee: 1771, employer: 542, pension: 1229 },
+      { month: "APR-2026", employee: 1500, employer: 459, pension: 1041 }
+    ];
+
+    const sums = {
+      kotak: kotak.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.gain;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 }),
+      mf: mutualFunds.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.gain;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 }),
+      us: usStocks.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.gain;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 }),
+      pf: pf.reduce((acc, row) => {
+        acc.employee += row.employee;
+        acc.employer += row.employer;
+        acc.pension += row.pension;
+        acc.total += row.employee + row.employer + row.pension;
+        return acc;
+      }, { employee: 0, employer: 0, pension: 0, total: 0 })
+    };
+
+    const FX_SEED_RATE = 94.60;
+    const cachedFxRate = Number(localStorage.getItem("nwtracker-fx-rate") || 0);
+
+    const state = {
+      fxRate: Number.isFinite(cachedFxRate) && cachedFxRate > 0 ? cachedFxRate : FX_SEED_RATE,
+      fxDate: localStorage.getItem("nwtracker-fx-date") || "",
+      fxSource: localStorage.getItem("nwtracker-fx-source") || (cachedFxRate > 0 ? "Cached" : "Live seed"),
+      alphaKey: localStorage.getItem("nwtracker-alpha-key") || "",
+      marketStatus: "manual",
+      lastSyncAt: Number(localStorage.getItem("nwtracker-last-sync") || 0),
+      livePulse: { kotak: 1, us: 1 }
+    };
+
+    function recalcSums() {
+      sums.kotak = kotak.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.gain;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 });
+      sums.mf = mutualFunds.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.gain;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 });
+      sums.us = usStocks.reduce((acc, row) => {
+        acc.invested += row.invested;
+        acc.current += row.current;
+        acc.gain += row.current - row.invested;
+        return acc;
+      }, { invested: 0, current: 0, gain: 0 });
+      sums.pf = pf.reduce((acc, row) => {
+        acc.employee += row.employee;
+        acc.employer += row.employer;
+        acc.pension += row.pension;
+        acc.total += row.employee + row.employer + row.pension;
+        return acc;
+      }, { employee: 0, employer: 0, pension: 0, total: 0 });
+    }
+
+    const els = {
+      app: document.getElementById("app"),
+      updatedText: document.getElementById("updatedText"),
+      statusText: document.getElementById("statusText"),
+      grandTotalInr: document.getElementById("grandTotalInr"),
+      fxRateText: document.getElementById("fxRateText"),
+      fxMetaText: document.getElementById("fxMetaText"),
+      fxSourceText: document.getElementById("fxSourceText"),
+      liveMoveText: document.getElementById("liveMoveText"),
+      inrTotalText: document.getElementById("inrTotalText"),
+      usdTotalText: document.getElementById("usdTotalText"),
+      inrGainText: document.getElementById("inrGainText"),
+      usdGainText: document.getElementById("usdGainText"),
+      kotakSummaryCurrent: document.getElementById("kotakSummaryCurrent"),
+      kotakSummaryInvested: document.getElementById("kotakSummaryInvested"),
+      kotakSummaryGain: document.getElementById("kotakSummaryGain"),
+      mfSummaryCurrent: document.getElementById("mfSummaryCurrent"),
+      mfSummaryInvested: document.getElementById("mfSummaryInvested"),
+      mfSummaryGain: document.getElementById("mfSummaryGain"),
+      usSummaryCurrent: document.getElementById("usSummaryCurrent"),
+      usSummaryInvested: document.getElementById("usSummaryInvested"),
+      usSummaryGain: document.getElementById("usSummaryGain"),
+      pfSummaryCurrent: document.getElementById("pfSummaryCurrent"),
+      kotakCurrentText: document.getElementById("kotakCurrentText"),
+      kotakGainText: document.getElementById("kotakGainText"),
+      mfCurrentText: document.getElementById("mfCurrentText"),
+      mfGainText: document.getElementById("mfGainText"),
+      usCurrentText: document.getElementById("usCurrentText"),
+      usGainText: document.getElementById("usGainText"),
+      pfCurrentText: document.getElementById("pfCurrentText"),
+      kotakTable: document.getElementById("kotakTable"),
+      mfTable: document.getElementById("mfTable"),
+      usTable: document.getElementById("usTable"),
+      pfTable: document.getElementById("pfTable"),
+      inrStack: document.getElementById("inrStack"),
+      kotakShareText: document.getElementById("kotakShareText"),
+      mfShareText: document.getElementById("mfShareText"),
+      pfShareText: document.getElementById("pfShareText"),
+      alphaKeyInput: document.getElementById("alphaKeyInput"),
+      saveKeyBtn: document.getElementById("saveKeyBtn")
+    };
+
+    function trendClass(value) {
+      if (value > 0) return "up";
+      if (value < 0) return "down";
+      return "neutral";
+    }
+
+    function currencyLabel(value, currency) {
+      return currency === "USD" ? formatUSD(value) : formatINR(value);
+    }
+
+    function renderKotakTable() {
+      els.kotakTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Stock</th>
+            <th>Invested</th>
+            <th>Current</th>
+            <th>Gain / loss</th>
+            <th>Return</th>
+            <th>Today P/L</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${kotak.map(row => `
+            <tr>
+              <td>
+                <span class="row-title">${row.symbol}</span>
+                <span class="row-sub">Qty ${row.qty} | Avg ${formatINR(row.avg).replace("Rs. ", "Rs. ")} | LTP ${formatINR(row.ltp).replace("Rs. ", "Rs. ")}</span>
+              </td>
+              <td>${formatINR(row.invested)}</td>
+              <td>${formatINR(row.current)}</td>
+              <td class="${row.gain >= 0 ? "positive" : "negative"}">${formatSignedINR(row.gain)}</td>
+              <td class="${row.returnPct >= 0 ? "positive" : "negative"}">${row.returnPct.toFixed(2)}%</td>
+              <td class="${row.todaysPnl >= 0 ? "positive" : "negative"}">${formatSignedINR(row.todaysPnl)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderMFTable() {
+      els.mfTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Fund</th>
+            <th>Invested</th>
+            <th>Current</th>
+            <th>Gain / loss</th>
+            <th>Return</th>
+            <th>1D change</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${mutualFunds.map(row => `
+            <tr>
+              <td>
+                <span class="row-title">${row.name}</span>
+                <span class="row-sub">${row.tag}</span>
+              </td>
+              <td>${formatINR(row.invested)}</td>
+              <td>${formatINR(row.current)}</td>
+              <td class="${row.gain >= 0 ? "positive" : "negative"}">${formatSignedINR(row.gain)}</td>
+              <td class="${row.returnPct >= 0 ? "positive" : "negative"}">${row.returnPct.toFixed(2)}%</td>
+              <td class="${row.dayChange >= 0 ? "positive" : "negative"}">${formatSignedINR(row.dayChange)} (${row.dayPct >= 0 ? "+" : ""}${row.dayPct.toFixed(2)}%)</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderUSTable() {
+      els.usTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Holding</th>
+            <th>Invested</th>
+            <th>Current</th>
+            <th>Gain / loss</th>
+            <th>Return</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${usStocks.map(row => `
+            <tr>
+              <td>
+                <span class="row-title">${row.name}</span>
+                <span class="row-sub">${row.ticker} | Qty ${row.qty.toFixed(6)} | Avg $${row.avg.toFixed(2)}</span>
+              </td>
+              <td>${formatUSD(row.invested)}</td>
+              <td>${formatUSD(row.current)}</td>
+              <td class="${row.gain >= 0 ? "positive" : "negative"}">${formatSignedUSD(row.gain)}</td>
+              <td class="${row.returnPct >= 0 ? "positive" : "negative"}">${row.returnPct.toFixed(2)}%</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderPFTable() {
+      els.pfTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Employee</th>
+            <th>Employer</th>
+            <th>Pension</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pf.map(row => {
+            const total = row.employee + row.employer + row.pension;
+            return `
+              <tr>
+                <td>${row.month}</td>
+                <td>${formatINR(row.employee)}</td>
+                <td>${formatINR(row.employer)}</td>
+                <td>${formatINR(row.pension)}</td>
+                <td>${formatINR(total)}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+    }
+
+    async function fetchJsonWithTimeout(url, timeoutMs = 9000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`Request failed: ${response.status}`);
+        }
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchFxRate() {
+      const providers = [
+        {
+          name: "open.er-api.com",
+          url: "https://open.er-api.com/v6/latest/USD",
+          pick: (json) => ({
+            rate: Number(json.rates?.INR),
+            date: json.time_last_update_utc
+              ? new Date(json.time_last_update_utc).toISOString().slice(0, 10)
+              : new Date().toISOString().slice(0, 10)
+          })
+        },
+        {
+          name: "Frankfurter",
+          url: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR",
+          pick: (json) => ({
+            rate: Number(json.rates?.INR),
+            date: json.date || new Date().toISOString().slice(0, 10)
+          })
+        }
+      ];
+
+      for (const provider of providers) {
+        try {
+          const picked = provider.pick(await fetchJsonWithTimeout(provider.url));
+          if (Number.isFinite(picked.rate) && picked.rate > 0) {
+            return { ...picked, source: provider.name };
+          }
+        } catch (err) {
+          console.warn(`FX provider failed: ${provider.name}`, err);
+        }
+      }
+
+      throw new Error("No FX provider returned USD/INR");
+    }
+
+    async function fetchAlphaQuote(symbol) {
+      if (!state.alphaKey) return null;
+      const url = new URL("https://www.alphavantage.co/query");
+      url.searchParams.set("function", "GLOBAL_QUOTE");
+      url.searchParams.set("symbol", symbol);
+      url.searchParams.set("apikey", state.alphaKey);
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Quote request failed: ${response.status}`);
+      }
+      const json = await response.json();
+      const quote = json["Global Quote"];
+      if (!quote || !quote["05. price"]) return null;
+      return {
+        price: Number(quote["05. price"]),
+        change: Number(quote["09. change"] || 0),
+        changePct: Number(String(quote["10. change percent"] || "0").replace("%", ""))
+      };
+    }
+
+    async function fetchFirstAvailableQuote(candidates) {
+      for (const symbol of candidates) {
+        try {
+          const quote = await fetchAlphaQuote(symbol);
+          if (quote && Number.isFinite(quote.price)) {
+            return quote;
+          }
+        } catch (err) {
+          console.warn(`Quote lookup failed for ${symbol}`, err);
+        }
+      }
+      return null;
+    }
+
+    function getTimePartsInZone(date, timeZone) {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour12: false,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return {
+        year: Number(map.year),
+        month: Number(map.month),
+        day: Number(map.day),
+        hour: Number(map.hour),
+        minute: Number(map.minute),
+        second: Number(map.second)
+      };
+    }
+
+    function getIsoDateInZone(date, timeZone) {
+      const parts = getTimePartsInZone(date, timeZone);
+      return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+    }
+
+    function minutesOfDay(parts) {
+      return parts.hour * 60 + parts.minute;
+    }
+
+    function isWithinWindow(date, timeZone, startMinutes, endMinutes) {
+      const parts = getTimePartsInZone(date, timeZone);
+      const current = minutesOfDay(parts);
+      return current >= startMinutes && current < endMinutes;
+    }
+
+    function isIndianMarketOpen(date = new Date()) {
+      return isWithinWindow(date, "Asia/Kolkata", 9 * 60 + 15, 15 * 60 + 30);
+    }
+
+    function isUsMarketOpen(date = new Date()) {
+      return isWithinWindow(date, "America/New_York", 9 * 60 + 30, 16 * 60);
+    }
+
+    function isStockMarketOpen(date = new Date()) {
+      return isIndianMarketOpen(date) || isUsMarketOpen(date);
+    }
+
+    function formatAgo(ms) {
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+      if (seconds < 5) return "updated just now";
+      if (seconds < 60) return `updated ${seconds}s ago`;
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return `updated ${minutes}m ago`;
+      const hours = Math.floor(minutes / 60);
+      return `updated ${hours}h ago`;
+    }
+
+    function renderSyncClock() {
+      if (!state.lastSyncAt) {
+        els.updatedText.textContent = "Last sync: not yet";
+        return;
+      }
+      const syncedAt = new Date(state.lastSyncAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+      els.updatedText.textContent = `Last sync: ${syncedAt} · ${formatAgo(Date.now() - state.lastSyncAt)}`;
+    }
+
+    function startLiveClock() {
+      renderSyncClock();
+      setInterval(renderSyncClock, 1000);
+    }
+
+    function parseAmfiNavText(text) {
+      const map = new Map();
+      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      for (const line of lines) {
+        const parts = line.split(";").map(part => part.trim());
+        if (parts.length < 2) continue;
+        const schemeName = parts[0];
+        const nav = Number(parts[1]);
+        if (!schemeName || !Number.isFinite(nav) || nav <= 0) continue;
+        map.set(schemeName.toLowerCase(), nav);
+      }
+      return map;
+    }
+
+    function findNavForFund(navMap, row) {
+      const candidates = [
+        row.navSearch,
+        row.name,
+        row.name.replace(/\bgrowth\b/ig, "").trim(),
+        row.name.replace(/\bdirect\b/ig, "").trim(),
+        row.name.replace(/\bbroker\b/ig, "").trim()
+      ].filter(Boolean);
+      for (const candidate of candidates) {
+        const needle = candidate.toLowerCase();
+        for (const [schemeName, nav] of navMap.entries()) {
+          if (schemeName.includes(needle) || needle.includes(schemeName)) {
+            return nav;
+          }
+        }
+      }
+      return null;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function refreshStockData() {
+      try {
+        const fx = await fetchFxRate();
+        if (Number.isFinite(fx.rate) && fx.rate > 0) {
+          state.fxRate = fx.rate;
+          state.fxDate = fx.date;
+          state.fxSource = fx.source || "Live provider";
+          localStorage.setItem("nwtracker-fx-rate", String(state.fxRate));
+          localStorage.setItem("nwtracker-fx-date", state.fxDate);
+          localStorage.setItem("nwtracker-fx-source", state.fxSource);
+        }
+      } catch (err) {
+        console.warn("FX refresh failed", err);
+        state.fxSource = state.fxDate ? "Cached" : "Live seed";
+      }
+
+      if (!state.alphaKey) {
+        state.marketStatus = "snapshot";
+        return;
+      }
+
+      if (!isStockMarketOpen(new Date())) {
+        state.marketStatus = "snapshot";
+        return;
+      }
+
+      let anyLive = false;
+
+      // Kotak (India) holdings — NSE/BSE coverage on Alpha Vantage's free tier is patchy,
+      // so each row tries a few candidate symbol formats before giving up.
+      for (const row of kotak) {
+        try {
+          const quote = await fetchFirstAvailableQuote(row.quoteCandidates || [row.symbol]);
+          if (quote && Number.isFinite(quote.price) && quote.price > 0) {
+            row.ltp = quote.price;
+            row.current = Number((row.qty * quote.price).toFixed(2));
+            row.gain = Number((row.current - row.invested).toFixed(2));
+            row.returnPct = row.invested ? Number(((row.gain / row.invested) * 100).toFixed(2)) : 0;
+            row.todaysPnl = Number((row.qty * quote.change).toFixed(2));
+            anyLive = true;
+          }
+        } catch (err) {
+          console.warn(`Kotak quote failed for ${row.symbol}`, err);
+        }
+        await sleep(1500); // stay under Alpha Vantage's free-tier rate limit
+      }
+
+      // US stocks via INDmoney — standard US tickers, much better free-tier coverage.
+      for (const row of usStocks) {
+        try {
+          const quote = await fetchAlphaQuote(row.ticker);
+          if (quote && Number.isFinite(quote.price) && quote.price > 0) {
+            row.basePrice = quote.price;
+            row.current = Number((row.qty * quote.price).toFixed(2));
+            row.gain = Number((row.current - row.invested).toFixed(2));
+            row.returnPct = row.invested ? Number(((row.gain / row.invested) * 100).toFixed(2)) : 0;
+            anyLive = true;
+          }
+        } catch (err) {
+          console.warn(`US quote failed for ${row.ticker}`, err);
+        }
+        await sleep(1500);
+      }
+
+      state.marketStatus = anyLive ? "live" : "snapshot";
+    }
+
+    async function refreshMutualFundsData() {
+      try {
+        const response = await fetch("https://portal.amfiindia.com/spages/NAVAll.txt");
+        if (!response.ok) {
+          throw new Error(`AMFI request failed: ${response.status}`);
+        }
+        const navMap = parseAmfiNavText(await response.text());
+        for (const row of mutualFunds) {
+          const latestNav = findNavForFund(navMap, row);
+          if (!latestNav) continue;
+          if (!row.navRef) {
+            row.navRef = latestNav;
+            row.baseValue = row.current;
+          }
+          row.current = Number((row.baseValue * (latestNav / row.navRef)).toFixed(2));
+          row.gain = Number((row.current - row.invested).toFixed(2));
+          row.returnPct = row.invested ? Number(((row.gain / row.invested) * 100).toFixed(2)) : 0;
+          row.latestNav = latestNav;
+        }
+      } catch (err) {
+        console.warn("AMFI refresh failed", err);
+      }
+    }
+
+    // ---- Charts ----
+    const CHART_COLORS = { kotak: "#5f77ff", mf: "#28c48f", pf: "#f0b93d", us: "#ff8a5b", grid: "rgba(20,28,44,.06)" };
+    const trendHistory = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("nwtracker-trend-history") || "[]");
+      } catch (err) {
+        return [];
+      }
+    })();
+
+    const NOOP_CHART = {
+      data: { labels: [], datasets: [{ data: [] }] },
+      update() {}
+    };
+
+    function safeChart(canvasId, config) {
+      try {
+        if (typeof Chart === "undefined") return NOOP_CHART;
+        const el = document.getElementById(canvasId);
+        if (!el) return NOOP_CHART;
+        return new Chart(el, config);
+      } catch (err) {
+        console.error(`Chart init failed for #${canvasId}:`, err);
+        return NOOP_CHART;
+      }
+    }
+
+    const trendChart = safeChart("trendChart", {
+      type: "line",
+      data: {
+        labels: trendHistory.map(p => p.t),
+        datasets: [{
+          data: trendHistory.map(p => p.v),
+          borderColor: CHART_COLORS.kotak,
+          backgroundColor: "rgba(95,119,255,.12)",
+          borderWidth: 2,
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 280 },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatINR(c.parsed.y) } } },
+        scales: {
+          x: { display: false },
+          y: { display: false }
+        }
+      }
+    });
+
+    function pushTrendPoint(value) {
+      try {
+        const label = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+        trendChart.data.labels.push(label);
+        trendChart.data.datasets[0].data.push(value);
+        if (trendChart.data.labels.length > 60) {
+          trendChart.data.labels.shift();
+          trendChart.data.datasets[0].data.shift();
+        }
+        trendChart.update("none");
+        const history = trendChart.data.labels.map((t, i) => ({ t, v: trendChart.data.datasets[0].data[i] }));
+        localStorage.setItem("nwtracker-trend-history", JSON.stringify(history.slice(-60)));
+      } catch (err) {
+        console.error("pushTrendPoint failed:", err);
+      }
+    }
+
+    const donutChart = safeChart("donutChart", {
+      type: "doughnut",
+      data: {
+        labels: ["Kotak Securities", "Mutual Funds", "PF snapshot"],
+        datasets: [{
+          data: [1, 1, 1],
+          backgroundColor: [CHART_COLORS.kotak, CHART_COLORS.mf, CHART_COLORS.pf],
+          borderWidth: 0,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        animation: { duration: 280 },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => `${c.label}: ${c.parsed.toFixed(1)}%` } }
+        }
+      }
+    });
+
+    function updateDonutChart(kotakShare, mfShare, pfShare) {
+      try {
+        donutChart.data.datasets[0].data = [
+          Number.isFinite(kotakShare) ? kotakShare : 0,
+          Number.isFinite(mfShare) ? mfShare : 0,
+          Number.isFinite(pfShare) ? pfShare : 0
+        ];
+        donutChart.update("none");
+      } catch (err) {
+        console.error("updateDonutChart failed:", err);
+      }
+    }
+
+    const perfBarChart = safeChart("perfBarChart", {
+      type: "bar",
+      data: {
+        labels: ["Kotak Securities", "Mutual Funds", "US Stocks"],
+        datasets: [{
+          data: [0, 0, 0],
+          backgroundColor: [CHART_COLORS.kotak, CHART_COLORS.mf, CHART_COLORS.us],
+          borderRadius: 8,
+          maxBarThickness: 46
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 280 },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => `${c.parsed.y >= 0 ? "+" : ""}${c.parsed.y.toFixed(2)}%` } }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: CHART_COLORS.grid }, ticks: { callback: (v) => `${v}%` } }
+        }
+      }
+    });
+
+    function updateBarChart(kotakPct, mfPct, usPct) {
+      try {
+        perfBarChart.data.datasets[0].data = [kotakPct, mfPct, usPct];
+        if (perfBarChart.data.datasets[0].backgroundColor) {
+          perfBarChart.data.datasets[0].backgroundColor = [kotakPct, mfPct, usPct].map(
+            (v, i) => (v >= 0 ? [CHART_COLORS.kotak, CHART_COLORS.mf, CHART_COLORS.us][i] : "#e35d5d")
+          );
+        }
+        perfBarChart.update("none");
+      } catch (err) {
+        console.error("updateBarChart failed:", err);
+      }
+    }
+
+    function makeSparkline(canvasId, color) {
+      return safeChart(canvasId, {
+        type: "line",
+        data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 2, pointRadius: 0, tension: 0.4, fill: false }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: { x: { display: false }, y: { display: false } }
+        }
+      });
+    }
+
+    const sparkCharts = {
+      kotak: makeSparkline("sparkKotak", CHART_COLORS.kotak),
+      mf: makeSparkline("sparkMf", CHART_COLORS.mf),
+      us: makeSparkline("sparkUs", CHART_COLORS.us),
+      pf: makeSparkline("sparkPf", CHART_COLORS.pf)
+    };
+
+    function updateSparkline(chart, value) {
+      try {
+        chart.data.labels.push("");
+        chart.data.datasets[0].data.push(value);
+        if (chart.data.labels.length > 24) {
+          chart.data.labels.shift();
+          chart.data.datasets[0].data.shift();
+        }
+        chart.update("none");
+      } catch (err) {
+        console.error("updateSparkline failed:", err);
+      }
+    }
+    // ---- End charts ----
+
+    function updateLivePulse() {
+      const t = Date.now() / 1000;
+      const stockHours = isStockMarketOpen(new Date());
+      const amplitude = stockHours ? 0.0007 : 0.00018;
+      state.livePulse = {
+        kotak: 1 + Math.sin(t / 2.9) * amplitude + Math.sin(t / 7.1) * amplitude * 0.45,
+        us: 1 + Math.cos(t / 3.4) * amplitude + Math.sin(t / 6.2) * amplitude * 0.35
+      };
+      refreshDateDrivenDisplays();
+      els.grandTotalInr.classList.add("flash");
+      setTimeout(() => els.grandTotalInr.classList.remove("flash"), 240);
+    }
+
+    function refreshDateDrivenDisplays() {
+      const fxRate = state.fxRate || FX_SEED_RATE;
+      const pulse = state.livePulse || { kotak: 1, us: 1 };
+      const displayKotakCurrent = sums.kotak.current * pulse.kotak;
+      const displayKotakGain = displayKotakCurrent - sums.kotak.invested;
+      const displayUsCurrent = sums.us.current * pulse.us;
+      const displayUsGain = displayUsCurrent - sums.us.invested;
+      const inrBucketCurrent = displayKotakCurrent + sums.mf.current + sums.pf.total;
+      const inrBucketInvested = sums.kotak.invested + sums.mf.invested + sums.pf.total;
+      const inrBucketGain = inrBucketCurrent - inrBucketInvested;
+      const usdCurrentInInr = displayUsCurrent * fxRate;
+      const usdInvestedInInr = sums.us.invested * fxRate;
+      const totalInr = inrBucketCurrent + usdCurrentInInr;
+      const totalInrInvested = inrBucketInvested + usdInvestedInInr;
+      const totalInrGain = totalInr - totalInrInvested;
+
+      els.grandTotalInr.textContent = formatINR(totalInr);
+      els.liveMoveText.textContent = lastStockRefreshLabel();
+      els.fxRateText.textContent = `Rs. ${fxRate.toFixed(2)}`;
+      els.fxMetaText.textContent = state.fxDate ? `FX as of ${state.fxDate}` : "Using latest available FX seed";
+      els.fxSourceText.textContent = state.fxSource || "Live provider";
+
+      els.inrTotalText.textContent = formatINR(inrBucketCurrent);
+      els.usdTotalText.textContent = formatUSD(displayUsCurrent);
+      els.inrGainText.textContent = `${formatSignedINR(inrBucketGain)} (${pct(inrBucketGain, inrBucketInvested).toFixed(2)}%)`;
+      els.usdGainText.textContent = `${formatSignedUSD(displayUsGain)} (${pct(displayUsGain, sums.us.invested).toFixed(2)}%)`;
+
+      els.kotakSummaryCurrent.textContent = formatINR(displayKotakCurrent);
+      els.kotakSummaryInvested.textContent = `Invested: ${formatINR(sums.kotak.invested)}`;
+      els.kotakSummaryGain.textContent = `${formatSignedINR(displayKotakGain)} (${pct(displayKotakGain, sums.kotak.invested).toFixed(2)}%)`;
+      els.kotakSummaryGain.className = `gain ${trendClass(displayKotakGain)}`;
+
+      els.mfSummaryCurrent.textContent = formatINR(sums.mf.current);
+      els.mfSummaryInvested.textContent = `Invested: ${formatINR(sums.mf.invested)}`;
+      els.mfSummaryGain.textContent = `${formatSignedINR(sums.mf.gain)} (${pct(sums.mf.gain, sums.mf.invested).toFixed(2)}%)`;
+      els.mfSummaryGain.className = `gain ${trendClass(sums.mf.gain)}`;
+
+      els.usSummaryCurrent.textContent = formatUSD(displayUsCurrent);
+      els.usSummaryInvested.textContent = `Invested: ${formatUSD(sums.us.invested)}`;
+      els.usSummaryGain.textContent = `${formatSignedUSD(displayUsGain)} (${pct(displayUsGain, sums.us.invested).toFixed(2)}%)`;
+      els.usSummaryGain.className = `gain ${trendClass(displayUsGain)}`;
+
+      els.pfSummaryCurrent.textContent = formatINR(sums.pf.total);
+
+      els.kotakCurrentText.textContent = formatINR(displayKotakCurrent);
+      els.kotakGainText.textContent = `${formatSignedINR(displayKotakGain)} (${pct(displayKotakGain, sums.kotak.invested).toFixed(2)}%)`;
+      els.kotakGainText.className = `gain ${trendClass(displayKotakGain)}`;
+
+      els.mfCurrentText.textContent = formatINR(sums.mf.current);
+      els.mfGainText.textContent = `${formatSignedINR(sums.mf.gain)} (${pct(sums.mf.gain, sums.mf.invested).toFixed(2)}%)`;
+      els.mfGainText.className = `gain ${trendClass(sums.mf.gain)}`;
+
+      els.usCurrentText.textContent = formatUSD(displayUsCurrent);
+      els.usGainText.textContent = `${formatSignedUSD(displayUsGain)} (${pct(displayUsGain, sums.us.invested).toFixed(2)}%)`;
+      els.usGainText.className = `gain ${trendClass(displayUsGain)}`;
+
+      els.pfCurrentText.textContent = formatINR(sums.pf.total);
+
+      const inrBucketTotal = inrBucketCurrent;
+      const kotakShare = (displayKotakCurrent / inrBucketTotal) * 100;
+      const mfShare = (sums.mf.current / inrBucketTotal) * 100;
+      const pfShare = (sums.pf.total / inrBucketTotal) * 100;
+      els.kotakShareText.textContent = `${kotakShare.toFixed(0)}%`;
+      els.mfShareText.textContent = `${mfShare.toFixed(0)}%`;
+      els.pfShareText.textContent = `${pfShare.toFixed(0)}%`;
+      els.inrStack.innerHTML = `
+        <div class="seg kotak" style="width:${kotakShare.toFixed(2)}%"></div>
+        <div class="seg mf" style="width:${mfShare.toFixed(2)}%"></div>
+        <div class="seg pf" style="width:${pfShare.toFixed(2)}%"></div>
+      `;
+
+      els.statusText.textContent = !state.alphaKey
+        ? "Add an Alpha Vantage key to enable real price refreshes (every 4h, free-tier safe)"
+        : !isStockMarketOpen(new Date())
+          ? "Markets closed - prices will resume refreshing when they open"
+          : `Quotes refresh every 4h while markets are open - ${remainingAlphaBudget()} of ${ALPHA_DAILY_BUDGET} free calls left today`;
+
+      pushTrendPoint(totalInr);
+      updateDonutChart(kotakShare, mfShare, pfShare);
+      updateBarChart(
+        pct(displayKotakGain, sums.kotak.invested),
+        pct(sums.mf.gain, sums.mf.invested),
+        pct(displayUsGain, sums.us.invested)
+      );
+      updateSparkline(sparkCharts.kotak, displayKotakCurrent);
+      updateSparkline(sparkCharts.mf, sums.mf.current);
+      updateSparkline(sparkCharts.us, displayUsCurrent);
+      updateSparkline(sparkCharts.pf, sums.pf.total);
+    }
+
+    function lastStockRefreshLabel() {
+      if (!state.alphaKey) return "Prices are manual snapshots, not live";
+      const last = Number(localStorage.getItem("nwtracker-last-stock-refresh") || 0);
+      if (!last) return "No live quote fetched yet";
+      const mins = Math.floor((Date.now() - last) / 60000);
+      if (mins < 1) return "Quotes updated just now";
+      if (mins < 60) return `Quotes updated ${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      return `Quotes updated ${hrs}h ago`;
+    }
+
+    const ALPHA_DAILY_BUDGET = 20; // keep a safety buffer under the real 25/day free-tier cap
+    const ALPHA_REFRESH_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours: ~5 refreshes/day at most, well under budget
+
+    function getAlphaCallBudgetToday() {
+      const todayKey = getIsoDateInZone(new Date(), "America/New_York"); // Alpha Vantage resets on US Eastern day
+      const stored = localStorage.getItem("nwtracker-alpha-budget");
+      let record = { day: todayKey, used: 0 };
+      try {
+        const parsed = stored ? JSON.parse(stored) : null;
+        if (parsed && parsed.day === todayKey) record = parsed;
+      } catch (err) { /* corrupted, reset */ }
+      return record;
+    }
+
+    function spendAlphaCalls(count) {
+      const record = getAlphaCallBudgetToday();
+      record.used += count;
+      localStorage.setItem("nwtracker-alpha-budget", JSON.stringify(record));
+      return record.used;
+    }
+
+    function remainingAlphaBudget() {
+      return Math.max(0, ALPHA_DAILY_BUDGET - getAlphaCallBudgetToday().used);
+    }
+
+    async function runStockRefresh() {
+      if (!isStockMarketOpen(new Date())) return;
+      const now = Date.now();
+      const last = Number(localStorage.getItem("nwtracker-last-stock-refresh") || 0);
+      if (now - last < ALPHA_REFRESH_COOLDOWN_MS) return;
+
+      const symbolsNeeded = kotak.length + usStocks.length;
+      if (state.alphaKey && remainingAlphaBudget() < symbolsNeeded) {
+        els.statusText.textContent = "Daily free quote quota reached - resumes after midnight ET";
+        return;
+      }
+
+      els.statusText.textContent = "Refreshing stocks...";
+      await refreshStockData();
+      if (state.alphaKey) spendAlphaCalls(symbolsNeeded);
+      recalcSums();
+      renderKotakTable();
+      renderUSTable();
+      state.lastSyncAt = Date.now();
+      state.lastStockRefreshAt = Date.now();
+      localStorage.setItem("nwtracker-last-stock-refresh", String(now));
+      localStorage.setItem("nwtracker-last-sync", String(state.lastSyncAt));
+      refreshDateDrivenDisplays();
+      renderSyncClock();
+    }
+
+    async function runMutualFundRefresh() {
+      const now = new Date();
+      const istDay = getIsoDateInZone(now, "Asia/Kolkata");
+      const istParts = getTimePartsInZone(now, "Asia/Kolkata");
+      const afterNavTime = minutesOfDay(istParts) >= (18 * 60);
+      const lastDay = localStorage.getItem("nwtracker-last-mf-refresh");
+      if (!afterNavTime || lastDay === istDay) return;
+      els.statusText.textContent = "Refreshing mutual funds...";
+      await refreshMutualFundsData();
+      recalcSums();
+      renderMFTable();
+      state.lastSyncAt = Date.now();
+      localStorage.setItem("nwtracker-last-mf-refresh", istDay);
+      localStorage.setItem("nwtracker-last-sync", String(state.lastSyncAt));
+      refreshDateDrivenDisplays();
+      renderSyncClock();
+    }
+
+    async function refreshAll() {
+      els.statusText.textContent = "Refreshing live data...";
+      await refreshStockData();
+      await refreshMutualFundsData();
+      recalcSums();
+      renderKotakTable();
+      renderMFTable();
+      renderUSTable();
+      state.lastSyncAt = Date.now();
+      localStorage.setItem("nwtracker-last-stock-refresh", String(state.lastSyncAt));
+      localStorage.setItem("nwtracker-last-mf-refresh", getIsoDateInZone(new Date(), "Asia/Kolkata"));
+      localStorage.setItem("nwtracker-last-sync", String(state.lastSyncAt));
+      refreshDateDrivenDisplays();
+      renderSyncClock();
+      els.app.animate(
+        [{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }],
+        { duration: 260, easing: "ease-out" }
+      );
+    }
+
+    function scheduleAutoRefresh() {
+      setInterval(async () => {
+        if (document.hidden) return;
+        await runStockRefresh();
+        await runMutualFundRefresh();
+      }, 60_000);
+      setInterval(() => {
+        if (document.hidden) return;
+        updateLivePulse();
+      }, 4_000);
+      window.addEventListener("focus", () => {
+        refreshAll();
+      });
+    }
+
+    function refreshOnlyTimestamp() {
+      refreshAll();
+    }
+
+    try {
+      renderKotakTable();
+      renderMFTable();
+      renderUSTable();
+      renderPFTable();
+      recalcSums();
+      refreshDateDrivenDisplays();
+    } catch (err) {
+      console.error("Initial render failed:", err);
+      els.statusText.textContent = "Render error - check browser console";
+    }
+    els.alphaKeyInput.value = state.alphaKey;
+
+    if (!state.lastSyncAt || isStale()) {
+      refreshAll();
+    }
+    startLiveClock();
+    scheduleAutoRefresh();
+
+    els.saveKeyBtn.addEventListener("click", async () => {
+      state.alphaKey = els.alphaKeyInput.value.trim();
+      localStorage.setItem("nwtracker-alpha-key", state.alphaKey);
+      await refreshAll();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", refreshOnlyTimestamp);
+    document.getElementById("pulseBtn").addEventListener("click", refreshOnlyTimestamp);
+    document.getElementById("sidebarRefresh").addEventListener("click", refreshOnlyTimestamp);
+    document.getElementById("compactBtn").addEventListener("click", () => els.app.classList.toggle("compact"));
+    document.getElementById("toggleBtn").addEventListener("click", () => els.app.classList.toggle("compact"));
+  </script>
+</body>
+</html>
